@@ -42,6 +42,13 @@ module.exports = async (req, res) => {
   if (event.type === 'checkout.session.completed') {
     const session = event.data.object;
     const metadata = session.metadata || {};
+    // Controlled QA sessions belong to their respective Academy integrations, not Live Class enrollment.
+    const masterQa = metadata.tib_integration === 'tib_academy_live_zero_qa_v1' || metadata.tib_qa_live_zero === 'true';
+    const openAcademyQa = metadata.academy === 'tib-open-academy' &&
+      ['app-live-qa', 'app-prepared-live-qa'].includes(metadata.purpose);
+    if (masterQa || openAcademyQa) {
+      return res.status(200).json({ received: true });
+    }
     const email = session.customer_details?.email || session.customer_email;
 
     try {
